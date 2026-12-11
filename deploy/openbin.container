@@ -1,0 +1,32 @@
+# systemd quadlet for rootless podman: start OpenBin at boot.
+#
+# Install (as the user that will run it):
+#   mkdir -p ~/.config/containers/systemd
+#   cp deploy/openbin.container ~/.config/containers/systemd/
+#   systemctl --user daemon-reload
+#   systemctl --user start openbin
+#   loginctl enable-linger "$USER"    # keep it running without a login session
+#
+# Adjust the paths if the repository lives somewhere else.
+
+[Unit]
+Description=OpenBin home inventory
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+ContainerName=openbin
+Image=openbin:prod
+PublishPort=1453:1453
+User=0:0
+Volume=%h/.../openbin/data:/data:Z
+EnvironmentFile=%h/.../openbin/.env
+Environment=DATABASE_PATH=/data/openbin.db
+Environment=PHOTO_STORAGE_PATH=/data/photos
+Environment=BACKUP_PATH=/data/backups
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

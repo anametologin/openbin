@@ -1,0 +1,35 @@
+# OpenBin — rootless podman deployment.
+#
+# On this host `docker compose` needs a Docker socket (not available) and
+# `podman-compose` is not installed, so the supported entry point is
+# ./deploy/run.sh. This file documents the same deployment for hosts that
+# do have a compose provider; both read the same .env.
+#
+# Start:  docker compose up -d      (or: podman-compose up -d)
+# Logs:   docker logs -f openbin
+# Stop:   docker compose down
+services:
+  openbin:
+    image: ${OPENBIN_IMAGE:-openbin:prod}
+    container_name: openbin
+    restart: unless-stopped
+    # uid 0 inside rootless podman maps to the invoking host user, which keeps
+    # files in OPENBIN_DATA readable for plain backups. See deploy/DEPLOY.md.
+    user: "0:0"
+    ports:
+      - "${HOST_PORT:-1453}:1453"
+    env_file:
+      - .env
+    environment:
+      # Always required: the image has no writable data volume of its own.
+      DATABASE_PATH: /data/openbin.db
+      PHOTO_STORAGE_PATH: /data/photos
+      BACKUP_PATH: /data/backups
+    volumes:
+      - ${OPENBIN_DATA:-./data}:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:1453/api/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
