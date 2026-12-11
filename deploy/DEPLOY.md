@@ -172,11 +172,16 @@ generated and users simply sign in again.
 On first boot with an empty data directory the app seeds an initial admin.
 Without `ADMIN_EMAIL` it falls back to `admin@openbin.local`; without
 `ADMIN_PASSWORD` it generates a password, prints it once to the container log
-and never shows it again. `.env` sets neither, so the current instance has:
+and never shows it again. The live instance was seeded from a shell whose
+OS user is `user`, so its admin is **not** the fallback address:
 
-- email `admin@openbin.local`
+- email `user@openbin.local`
 - password `Artemis-2026`, set on 2026-12-11 with a one-off
   `ADMIN_PASSWORD_RESET=true` restart because the generated one had been lost
+
+`ADMIN_PASSWORD_RESET` always targets the first row with `is_admin = TRUE`,
+whatever its address — check `SELECT email FROM users WHERE is_admin = TRUE`
+before relying on which account is reset.
 
 Change it in `Settings → Account → Password`, or rotate it the same way. A
 seeded admin always shows an empty display name field in Settings even though
