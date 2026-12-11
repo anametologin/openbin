@@ -175,9 +175,12 @@ Without `ADMIN_EMAIL` it falls back to `admin@openbin.local`; without
 and never shows it again. The live instance was seeded from a shell whose
 OS user is `user`, so its admin is **not** the fallback address:
 
-- email `user@openbin.local`
-- password `Artemis-2026`, set on 2026-12-11 with a one-off
-  `ADMIN_PASSWORD_RESET=true` restart because the generated one had been lost
+- email `user@openbin.local` (renamed by the owner on 2026-12-11)
+- password: chosen by the owner on 2026-12-11 and not recorded here or
+  anywhere else in the repo. Ask the owner; never guess or silently reset it.
+
+To recover a forgotten password, the one-off reset below still applies; it
+targets whichever account holds `is_admin = TRUE`.
 
 `ADMIN_PASSWORD_RESET` always targets the first row with `is_admin = TRUE`,
 whatever its address — check `SELECT email FROM users WHERE is_admin = TRUE`
