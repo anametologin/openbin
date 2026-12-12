@@ -1,13 +1,22 @@
-# systemd quadlet for rootless podman: start OpenBin at boot.
+# systemd quadlet: run the home instance under rootless podman and start it
+# at boot.
 #
-# Install (as the user that will run it):
+# Install (as the user that runs OpenBin):
 #   mkdir -p ~/.config/containers/systemd
 #   cp deploy/openbin.container ~/.config/containers/systemd/
 #   systemctl --user daemon-reload
 #   systemctl --user start openbin
-#   loginctl enable-linger "$USER"    # keep it running without a login session
+#   loginctl enable-linger "$USER"     # keep it running with no login session
 #
-# Adjust the paths if the repository lives somewhere else.
+# Start at boot comes from two things together: `[Install] WantedBy` makes
+# systemd enable the unit in your user session, and `enable-linger` makes that
+# user session exist before anyone logs in. Without linger nothing starts.
+#
+# Paths assume the repository is at ~/.../home_orginizing/openbin. Adjust
+# WorkingDirectory, Volume and EnvironmentFile if it lives elsewhere.
+# %h expands to the user's home directory.
+#
+# Replace the %h path below with the real one; `pwd` inside the repo prints it.
 
 [Unit]
 Description=OpenBin home inventory
@@ -17,13 +26,21 @@ After=network-online.target
 [Container]
 ContainerName=openbin
 Image=openbin:prod
-PublishPort=1453:1453
+# Runs as uid 0 inside rootless podman, which maps back to the invoking host
+# user, so files in data/ stay owned by that user. See deploy/DEPLOY.md.
 User=0:0
-Volume=%h/.../openbin/data:/data:Z
+PublishPort=1453:1453
+Volume=%h/.../openbin/data:/data
 EnvironmentFile=%h/.../openbin/.env
 Environment=DATABASE_PATH=/data/openbin.db
 Environment=PHOTO_STORAGE_PATH=/data/photos
 Environment=BACKUP_PATH=/data/backups
+# Same healthcheck as the Dockerfile, so `systemctl --user status` shows it.
+HealthCmd=wget -qO- http://localhost:1453/api/health
+HealthInterval=30s
+HealthTimeout=5s
+HealthStartPeriod=15s
+HealthRetries=3
 
 [Service]
 Restart=always

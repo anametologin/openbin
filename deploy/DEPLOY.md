@@ -98,6 +98,48 @@ If you ever delete `data/` while the files are owned by the datastore uid
 
 ## Run
 
+The home instance is managed by **systemd, not by `run.sh`**. The quadlet
+`deploy/openbin.container` is installed at
+`~/.config/containers/systemd/openbin.container` with the repository path
+substituted for `%h/.../openbin`. Use these commands:
+
+```sh
+systemctl --user status openbin     # state + recent logs
+systemctl --user restart openbin    # after rebuilding openbin:prod
+systemctl --user stop openbin
+journalctl --user -u openbin -f     # follow logs
+```
+
+Restarting the container by hand (`podman rm openbin` + `run.sh`) conflicts
+with the unit: systemd then reports the container gone and restarts its own.
+Pick one mechanism; this host uses the unit.
+
+### Start at boot
+
+Two things are required and both must be present:
+
+1. `default.target` must want the unit. Check with
+   `systemctl --user show default.target -p Wants | tr ' ' '\n' | grep openbin`.
+   It is already satisfied after `systemctl --user daemon-reload`.
+2. Lingering must be enabled for the user, otherwise the user manager does not
+   exist until someone logs in:
+
+   ```sh
+   sudo loginctl enable-linger user
+   loginctl show-user user -p Linger    # must print Linger=yes
+   ```
+
+   On this host this step still needs the user's password, so it was left for
+   the owner to run.
+
+`systemctl --user enable openbin` fails for quadlet units with "transient or
+generated"; that is expected in podman 6 — the `[Install]` section and
+`daemon-reload` are enough, do not chase that error.
+
+## Run manually (alternative)
+
+`run.sh` still works for hosts without systemd and for quick experiments:
+
 ```sh
 OPENBIN_IMAGE=openbin:prod ./deploy/run.sh
 ```
